@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.data/
+.env
+node_modules/
+dashboard/.next/
+dashboard/out/
+.pytest_cache/
+.vercel/
+.env*.local
+
+.vercel
+.env*

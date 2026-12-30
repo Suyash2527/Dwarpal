@@ -1,0 +1,37 @@
+# Dwarpal with a separate Open Policy Agent server and PostgreSQL.
+# Only the dashboard is reachable, and only from this computer. The policy
+# server and the database have no published port.
+services:
+  dwarpal:
+    build: .
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      DWARPAL_OPA_URL: http://opa:8181
+      DATABASE_URL: postgresql://dwarpal:dwarpal@db/dwarpal
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: ["state:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db: { condition: service_healthy }
+      opa: { condition: service_started }
+    networks: [front, back]
+  opa:
+    image: openpolicyagent/opa:1.23.3
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=error", "/policies"]
+    volumes: ["./policies:/policies:ro"]
+    networks: [back]
+  db:
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: dwarpal, POSTGRES_PASSWORD: dwarpal, POSTGRES_DB: dwarpal }
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U dwarpal"], interval: 3s, retries: 20 }
+    networks: [back]
+networks:
+  front:
+  back: { internal: true }
+volumes:
+  state:
+  db:

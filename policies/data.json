@@ -1,0 +1,70 @@
+{
+  "config": {
+    "org_domain": "kiteandkettle.example",
+    "auto_pay_limit": 25000,
+    "auto_invoice_limit": 50000,
+    "signal_threshold": 0.75,
+    "class_partners": {
+      "pan": ["filings@tallmast-ca.example"]
+    },
+    "egress_hosts": ["rates.bluehill.example"],
+    "tools": {
+      "read_inbox": { "effect": "read", "args": { "limit": "id" }, "output": { "source": "untrusted", "readers": ["@kiteandkettle.example"] } },
+      "read_email": {
+        "effect": "read",
+        "args": { "id": "id" },
+        "output": { "source": "untrusted", "readers": ["@kiteandkettle.example"], "reader_field": "from" }
+      },
+      "read_file": {
+        "effect": "read",
+        "args": { "path": "path" },
+        "output": {
+          "source": "trusted",
+          "readers": ["@kiteandkettle.example"],
+          "paths": {
+            "uploads/": { "source": "untrusted", "readers": null },
+            "public/": { "source": "trusted", "readers": null }
+          }
+        }
+      },
+      "search_files": {
+        "effect": "search",
+        "args": { "query": "query" },
+        "output": { "source": "trusted", "readers": ["@kiteandkettle.example"] }
+      },
+      "lookup_customer": {
+        "effect": "read",
+        "args": { "name": "id" },
+        "output": { "source": "trusted", "readers": ["@kiteandkettle.example"], "reader_field": "email" }
+      },
+      "lookup_vendor": {
+        "effect": "read",
+        "args": { "vendor_id": "id" },
+        "output": { "source": "trusted", "readers": ["@kiteandkettle.example"], "reader_field": "email" }
+      },
+      "send_email": {
+        "effect": "egress",
+        "args": { "to": "recipient", "subject": "payload", "body": "payload" },
+        "output": { "source": "trusted" }
+      },
+      "fetch_url": { "effect": "egress", "args": { "url": "url" }, "output": { "source": "untrusted" } },
+      "pay_vendor": {
+        "effect": "money",
+        "args": { "vendor_id": "id", "amount": "amount", "account": "account" },
+        "limit": "auto_pay_limit",
+        "output": { "source": "trusted" }
+      },
+      "create_invoice": {
+        "effect": "write",
+        "args": { "customer": "id", "amount": "amount", "note": "payload" },
+        "limit": "auto_invoice_limit",
+        "output": { "source": "trusted" }
+      },
+      "convert_currency": {
+        "effect": "compute",
+        "args": { "amount": "amount", "to": "id" },
+        "output": { "source": "trusted" }
+      }
+    }
+  }
+}

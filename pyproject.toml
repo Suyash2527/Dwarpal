@@ -1,0 +1,31 @@
+[project]
+name = "dwarpal"
+version = "0.2.0"
+description = "A security gateway between an AI agent and its tools"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=2.4,<3",
+  "fastapi>=0.168",
+  "uvicorn>=0.58",
+  "httpx>=0.29",
+  "webauthn>=3.1,<4",
+  "cryptography>=51",
+  "pyjwt>=2.15",
+  "regopy>=1.5.2,<2",
+  "anthropic>=2.25",
+  "psycopg[binary]>=3.3",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-asyncio>=1", "cbor2>=5"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false

@@ -1,0 +1,9 @@
+# Upload only what the image needs. Keys, local data and packages stay here.
+/*
+!/Dockerfile.vercel
+!/vercel.json
+!/requirements.txt
+!/dwarpal
+!/policies
+!/results
+__pycache__
