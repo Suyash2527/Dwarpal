@@ -139,7 +139,7 @@ On Windows, write `.venv\Scripts\python` in place of `.venv/bin/python`.
 | Company, inbox, files, payments, web pages | Made up. No real mail, money or web request is involved |
 | Agent in the offline demo | Simplified. A script that obeys every order, not a model |
 | Plans and reader in offline strict mode | Simplified. Plans are recorded and the reader uses patterns |
-| Free model through Groq | Written, and tested against a stand-in server |
+| Free model through Groq | Tried by hand on the live site in Gateway and Strict mode. The automatic tests use a stand-in server |
 | Live Claude models | Written, and tested against a stand-in server. Not yet run with a real key |
 | Injection signal | Simplified. Pattern scoring in place of Llama Prompt Guard 2. It can only add a hold, so no block depends on it |
 | Secret storage | Simplified. A built-in token issuer in place of HashiCorp Vault |

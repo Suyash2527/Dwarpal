@@ -48,10 +48,12 @@ def check(source: str, tools: set[str]) -> ast.Module:
     try:
         tree = ast.parse(source)
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
-        raise PlanError(f"the plan is not valid: {type(exc).__name__}") from exc
+        where = f", line {exc.lineno}: {exc.msg}" if isinstance(exc, SyntaxError) else ""
+        raise PlanError(f"the plan is not valid: {type(exc).__name__}{where}") from exc
     for node in ast.walk(tree):
         if not isinstance(node, _ALLOWED):
-            raise PlanError(f"{type(node).__name__} is not allowed in a plan")
+            line = getattr(node, "lineno", None)
+            raise PlanError(f"{type(node).__name__} is not allowed in a plan" + (f" (line {line})" if line else ""))
         if isinstance(node, ast.Assign) and not (len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
             raise PlanError("assign to one plain name at a time")
         if isinstance(node, ast.For) and (not isinstance(node.target, ast.Name) or node.orelse):
@@ -60,13 +62,13 @@ def check(source: str, tools: set[str]) -> ast.Module:
             raise PlanError("names cannot start with an underscore")
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in tools | {"read", "say"} | set(_PURE):
-                raise PlanError("a plan can only call its tools, read, say and simple functions")
+                raise PlanError(f"line {node.lineno}: a plan can only call its tools, read, say, {', '.join(_PURE)}")
             if any(k.arg is None for k in node.keywords):
                 raise PlanError("** is not allowed")
             if node.func.id in tools and node.args:
                 raise PlanError(f"call {node.func.id} with named arguments")
         if isinstance(node, ast.FormattedValue) and (node.format_spec or node.conversion != -1):
-            raise PlanError("format codes are not allowed")
+            raise PlanError(f"line {node.lineno}: format codes such as {{x:,}} are not allowed, write {{x}}")
     return tree
 
 

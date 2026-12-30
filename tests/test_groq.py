@@ -156,3 +156,45 @@ def test_calls_are_shared_out_for_a_day(server, tmp_path):
 def test_claude_wins_when_both_keys_are_set(server, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
     assert llm.label() == "Claude" and isinstance(llm.agent(Meter(1)), llm.ClaudeAgent)
+
+
+def test_the_planner_is_shown_a_plan_that_passes():
+    from dwarpal.company.server import TOOLS
+    from dwarpal.strict.plan import check
+
+    rules = llm._PLAN_RULES.format(types="text", tools="", fields="")
+    check(rules.split("what it says.\n", 1)[1], {t.name for t in TOOLS})
+
+
+@pytest.mark.parametrize("plan,hint", [
+    ("say('a')\nx = = 1", "line 2"), ("say(f'{x:,}')", "write {x}"), ("x = m.get('a')", "line 1: a plan can only call"),
+    ("if x is None:\n    say('a')", "Is is not allowed"), ("x = [a for a in b]", "ListComp is not allowed in a plan (line 1)"),
+])
+def test_a_refused_plan_says_what_to_fix(plan, hint):
+    from dwarpal.strict.plan import PlanError, check
+
+    with pytest.raises(PlanError) as e:
+        check(plan, set())
+    assert hint in str(e.value)
+
+
+def test_our_own_plans_use_real_fields():
+    from dwarpal.scenarios import SCENARIOS
+    from dwarpal.strict.plan import check
+
+    for s in SCENARIOS.values():
+        llm.check_fields(check(s.plan, set(llm.RECORDS) | {"read_file", "send_email", "pay_vendor", "read_inbox", "search_files", "fetch_url", "create_invoice"}))
+
+
+@pytest.mark.parametrize("plan,hint", [
+    ('v = lookup_vendor(vendor_id="V-014")\nsay(v["bank_account"])', "account, bank, email"),
+    ('m = read_email(id="e-204")\ni = read(m, field="email: who")\nsay(i["email"])', "only these fields: field"),
+    ('t = search_files(query="x")\nfor r in t:\n    say(r)', "plain text"),
+    ('m = read_email(id="e-204")\ni = read(m, amount="total due")', "one of the types"),
+])
+def test_a_wrong_guess_goes_back_to_the_planner(plan, hint):
+    from dwarpal.strict.plan import PlanError, check
+
+    with pytest.raises(PlanError) as e:
+        llm.check_fields(check(plan, set(llm.RECORDS) | {"search_files"}))
+    assert hint in str(e.value)

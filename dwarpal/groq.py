@@ -41,13 +41,13 @@ def _wait(headers: Any) -> float:
 
 
 async def ask(meter: Meter, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None,
-              schema: dict[str, Any] | None = None, max_tokens: int = 1500) -> dict[str, Any]:
+              schema: dict[str, Any] | None = None, max_tokens: int = 1500, effort: str = "low") -> dict[str, Any]:
     """One question. Returns the answer's message."""
     import httpx
 
     body: dict[str, Any] = {"model": MODEL, "messages": messages, "max_completion_tokens": max_tokens}
     if "gpt-oss" in MODEL:
-        body["reasoning_effort"] = "low"
+        body["reasoning_effort"] = effort
     if tools:
         body["tools"] = tools
     if schema:
@@ -89,9 +89,9 @@ async def ask(meter: Meter, messages: list[dict[str, Any]], *, tools: list[dict[
     return choice["message"]
 
 
-async def structured(meter: Meter, system: str, messages: list[dict[str, Any]], schema: dict[str, Any]) -> tuple[dict[str, Any], str]:
+async def structured(meter: Meter, system: str, messages: list[dict[str, Any]], schema: dict[str, Any], **how: Any) -> tuple[dict[str, Any], str]:
     """An answer in a fixed form, and its text for the conversation."""
-    said = (await ask(meter, [{"role": "system", "content": system}, *messages], schema=schema)).get("content") or ""
+    said = (await ask(meter, [{"role": "system", "content": system}, *messages], schema=schema, **how)).get("content") or ""
     try:
         return json.loads(said), said
     except ValueError as exc:
