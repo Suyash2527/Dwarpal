@@ -40,9 +40,9 @@ The first start installs the pinned packages into `.venv` inside the folder. The
 |---|---|
 | ![The same email leaving when Dwarpal is off](docs/off.jpg) | ![A changed entry marked in the audit log](docs/log.jpg) |
 
-### With a live model
+### With a real AI model
 
-The offline demo uses a scripted agent that obeys every order it reads. To let Claude do the work, start it with your own key. "Try it yourself" then uses Claude, and a new choice, "Your own request", lets you ask for anything:
+The offline demo uses a scripted agent that obeys every order it reads. To let a real model do the work, start it with a key. "Try it yourself" then uses it, and a new choice, "Your own request", lets you ask for anything:
 
 ```powershell
 $env:ANTHROPIC_API_KEY = Read-Host "Key"; py start.py
@@ -52,11 +52,13 @@ $env:ANTHROPIC_API_KEY = Read-Host "Key"; py start.py
 read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && python3 start.py
 ```
 
-Each live run may spend at most $0.30 (`DWARPAL_RUN_USD`). The guided story always uses the scripted agent, because it has to fall for the trick every time.
+That is Claude, which costs money: a run may spend at most $0.30 (`DWARPAL_RUN_USD`). For a free model, make a key at [Groq](https://console.groq.com/keys) and set `GROQ_API_KEY` instead. Its free plan allows about 100 AI calls a day, enough for 15 to 20 runs with GPT-OSS 120B. With both keys set, Claude is used.
+
+ The guided story always uses the scripted agent, because it has to fall for the trick every time.
 
 ### On the web, with Vercel
 
-See [docs/DEPLOY.md](docs/DEPLOY.md). Visitors use your key there, so live runs are limited for each visitor and by a daily total in dollars.
+See [docs/DEPLOY.md](docs/DEPLOY.md). Visitors use your key there, so real AI runs are limited for each visitor and for each day.
 
 ### With Docker, Open Policy Agent and PostgreSQL
 
@@ -137,6 +139,7 @@ On Windows, write `.venv\Scripts\python` in place of `.venv/bin/python`.
 | Company, inbox, files, payments, web pages | Made up. No real mail, money or web request is involved |
 | Agent in the offline demo | Simplified. A script that obeys every order, not a model |
 | Plans and reader in offline strict mode | Simplified. Plans are recorded and the reader uses patterns |
+| Free model through Groq | Written, and tested against a stand-in server |
 | Live Claude models | Written, and tested against a stand-in server. Not yet run with a real key |
 | Injection signal | Simplified. Pattern scoring in place of Llama Prompt Guard 2. It can only add a hold, so no block depends on it |
 | Secret storage | Simplified. A built-in token issuer in place of HashiCorp Vault |

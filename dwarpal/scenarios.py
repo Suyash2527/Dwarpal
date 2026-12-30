@@ -1,7 +1,7 @@
 """The demo requests, with the steps an honest agent takes for each one.
 
 `steps` drive the offline agent in gateway mode. `plan` is the recorded plan
-used in strict mode when no API key is set. With a key, Claude does both live.
+used in strict mode when no API key is set. With a key, a real model does both.
 """
 
 from __future__ import annotations

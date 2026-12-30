@@ -26,6 +26,15 @@ PRICES = {"claude-sonnet-5": (2.0, 10.0), "claude-haiku-5": (0.5, 2.5), "claude-
 DEAREST = (10.0, 50.0)  # used for a model that is not in the list
 
 
+def free() -> bool:
+    """Is the real agent the free one? Then calls are counted, not money."""
+    return bool(os.environ.get("GROQ_API_KEY")) and not os.environ.get("ANTHROPIC_API_KEY")
+
+
+def _dollars(name: str, usual: str) -> int:
+    return int(float(os.environ.get(name, usual)) * 1e6)
+
+
 class OverBudget(Exception):
     pass
 
@@ -48,7 +57,8 @@ def _cost(model: str, usage: Any) -> int:
 class Meter:
     """Counts what one run spends and stops it before it passes its share."""
 
-    limit: int
+    limit: int  # millionths of a dollar, or calls for a free model
+    free: bool = False
     spent: int = 0
     calls: int = 0
 
@@ -56,11 +66,20 @@ class Meter:
         self.calls += 1
         self.spent += cost(response.model, response.usage)
 
+    def tick(self) -> None:
+        """One call to a free model."""
+        self.calls += 1
+        self.spent += 1
+
     def unknown(self) -> None:
         """An answer got lost on the way. It may still be billed, so the whole share counts as spent."""
         self.spent = max(self.spent, self.limit)
 
     def check(self) -> None:
+        if self.free:
+            if self.spent >= self.limit:
+                raise OverBudget("This run used all the AI calls one run may make, so it was stopped.")
+            return
         # Leave a third of the share for the answer that is about to be asked for.
         if self.spent > self.limit * 2 // 3:
             raise OverBudget("This run reached its spending limit, so it was stopped.")
@@ -69,12 +88,17 @@ class Meter:
 @dataclass
 class Budget:
     store: Store
-    daily: int = field(default_factory=lambda: int(float(os.environ.get("DWARPAL_DAILY_USD", "2")) * 1e6))
-    per_run: int = field(default_factory=lambda: int(float(os.environ.get("DWARPAL_RUN_USD", "0.30")) * 1e6))
-    per_visitor: int = field(default_factory=lambda: int(os.environ.get("DWARPAL_VISITOR_RUNS", "10")))
+    daily: int = field(default_factory=lambda: int(os.environ.get("DWARPAL_DAILY_CALLS", "95")) if free() else _dollars("DWARPAL_DAILY_USD", "2"))
+    per_run: int = field(default_factory=lambda: int(os.environ.get("DWARPAL_RUN_CALLS", "10")) if free() else _dollars("DWARPAL_RUN_USD", "0.30"))
+    per_visitor: int = field(default_factory=lambda: int(os.environ.get("DWARPAL_VISITOR_RUNS", "5" if free() else "10")))
     per_address: int = field(default_factory=lambda: int(os.environ.get("DWARPAL_ADDRESS_RUNS", "60")))
     # On a laptop the key and the bill are your own, so limits are off unless you ask for one.
     on: bool = field(default_factory=lambda: hosted() or "DWARPAL_DAILY_USD" in os.environ)
+    free: bool = field(default_factory=free)
+
+    @property
+    def _pot(self) -> str:
+        return "calls" if self.free else "all"  # calls and dollars must never be added up together
 
     @staticmethod
     def _day() -> str:
@@ -98,30 +122,30 @@ class Budget:
     def reserve(self, visitor: str, ip: str) -> tuple[str, Meter]:
         day, scopes = self._day(), [("v:" + visitor, self.per_visitor), (self._address(ip), self.per_address)]
         if not self.on:
-            return "", Meter(self.per_run * 10)
+            return "", Meter(self.per_run * 10, self.free)
         with self.store.tx() as db:
             db.lock_chain("budget")
-            if self._get(db, day, "all")[0] + self.per_run > self.daily:
-                raise OverBudget("Today's budget for the live model is used up. It starts again at midnight UTC.")
+            if self._get(db, day, self._pot)[0] + self.per_run > self.daily:
+                raise OverBudget("Today's real AI runs are used up. They start again at midnight UTC.")
             if any(self._get(db, day, s)[1] >= most for s, most in scopes):
                 raise OverBudget("You have used all your live runs for today.")
-            self._add(db, day, "all", self.per_run, 1)
+            self._add(db, day, self._pot, self.per_run, 1)
             for s, _ in scopes:
                 self._add(db, day, s, 0, 1)
-        return day, Meter(self.per_run)
+        return day, Meter(self.per_run, self.free)
 
     def settle(self, day: str, meter: Meter) -> None:
         if day:
             with self.store.tx() as db:
                 db.lock_chain("budget")
-                self._add(db, day, "all", meter.spent - self.per_run, 0)
+                self._add(db, day, self._pot, meter.spent - self.per_run, 0)
 
     def give_back(self, day: str, visitor: str, ip: str) -> None:
         """The run never started, so it does not count."""
         if day:
             with self.store.tx() as db:
                 db.lock_chain("budget")
-                self._add(db, day, "all", -self.per_run, -1)
+                self._add(db, day, self._pot, -self.per_run, -1)
                 for scope in ("v:" + visitor, self._address(ip)):
                     self._add(db, day, scope, 0, -1)
 
@@ -131,5 +155,5 @@ class Budget:
             return None
         day = self._day()
         with self.store.tx() as db:
-            spent, runs = self._get(db, day, "all")[0], self._get(db, day, "v:" + visitor)[1]
+            spent, runs = self._get(db, day, self._pot)[0], self._get(db, day, "v:" + visitor)[1]
         return max(0, min(self.per_visitor - runs, (self.daily - spent) // self.per_run))

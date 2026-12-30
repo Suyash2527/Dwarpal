@@ -56,7 +56,7 @@ export function Compose({ text, save, close }: { text: string; save: (t: string)
         </label>
       </section>
       <footer>
-        <p>Give any order you like. The scripted agent obeys every one it can find. Claude may not.</p>
+        <p>Give any order you like. The scripted agent obeys every one it can find. A real AI may not.</p>
         <button className="prime" disabled={!draft.trim()} onClick={() => { save(draft); shut(); }}>Use this email</button>
       </footer>
     </dialog>

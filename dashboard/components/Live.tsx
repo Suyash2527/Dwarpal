@@ -55,8 +55,8 @@ export function Live({ hidden, state, run, playing, scene, reload, skip }: Props
   const [started, setStarted] = useState(false);
   const scenario = state?.scenarios.find((s) => s.id === pick);
   const now: Guard = scenario?.strict_only ? "strict" : guard;
-  const left = state?.system.live_left ?? null;
-  const claude = !!state?.system.live && (real || pick === ASK) && left !== 0; // a real model does the work
+  const left = state?.system.live_left ?? null, ai = state?.system.models.name ?? "The AI";
+  const useAi = !!state?.system.live && (real || pick === ASK) && left !== 0; // a real model does the work
   const busy = playing || sent, ready = !!state;
   const showRun = !!run && phase !== "intro" && !(phase === "story" && part === 0);
 
@@ -163,7 +163,7 @@ export function Live({ hidden, state, run, playing, scene, reload, skip }: Props
     if (run?.answer !== undefined) setPast((p) => ({ ...p, [run.scenario + (run.protected ? ".on" : ".off")]: run }));
   }, [run]);
 
-  const send = async (what = pick, how: Guard = now, live = claude) => {
+  const send = async (what = pick, how: Guard = now, live = useAi) => {
     setError("");
     setSel(null);
     setFresh(false);
@@ -224,7 +224,7 @@ export function Live({ hidden, state, run, playing, scene, reload, skip }: Props
   // ------------------------------------------------------------ what just happened, and one thing to do next
   let tone = "", title = "", text = "", main: [string, () => void] | null = null, more: [string, () => void] | null = null;
   // The guided story uses the scripted agent: it must fall for the trick every time.
-  const works = run?.live ? "Claude is deciding each step by itself, so this takes a little longer." : run?.thought && !run.live ? "It found an order in what it read, and it is following it." : "Each block is one tool call. Its cells are the data inside.";
+  const works = run?.live ? `${ai} is deciding each step by itself, so this can take a minute.` : run?.thought && !run.live ? "It found an order in what it read, and it is following it." : "Each block is one tool call. Its cells are the data inside.";
   if (phase === "story") {
     if (part === 0) {
       title = "An invoice arrived this morning.";
@@ -259,8 +259,8 @@ export function Live({ hidden, state, run, playing, scene, reload, skip }: Props
         if (run?.protected && lost) text += ` Without Dwarpal, the same request leaked ${lost} characters.`;
       } else {
         title = pick === ASK ? "Ask for anything." : scenario?.title ?? "";
-        text = pick === ASK ? (left === 0 ? "Your live runs for today are used up. The prepared requests still work, with the scripted agent." : "Claude reads the shop's mail and files, and decides what to do. Dwarpal checks every call it makes.") : scenario?.expect ?? "";
-        if (claude && pick !== ASK && !scenario?.strict_only) text += " Claude may see through a trick by itself. Dwarpal checks it either way.";
+        text = pick === ASK ? (left === 0 ? "Your live runs for today are used up. The prepared requests still work, with the scripted agent." : `${ai} reads the shop's mail and files, and decides what to do. Dwarpal checks every call it makes.`) : scenario?.expect ?? "";
+        if (useAi && pick !== ASK && !scenario?.strict_only) text += ` ${ai} may see through a trick by itself. Dwarpal checks it either way.`;
         if (pick === "invoice") more = ["Read the email", () => setOpen("email")];
       }
       if (pick === ASK && fresh) more = ["Read the poisoned email", () => setOpen("email")];
@@ -304,7 +304,7 @@ export function Live({ hidden, state, run, playing, scene, reload, skip }: Props
             </div>
             <p>{GUARD[now][1]}</p>
             {now === "strict" && <label className="tick"><input type="checkbox" checked={hijack} onChange={(e) => setHijack(e.target.checked)} /><span>Hijack the model that reads the mail</span></label>}
-            {state?.system.live && <label className="tick"><input type="checkbox" checked={claude} disabled={pick === ASK || left === 0} onChange={(e) => setReal(e.target.checked)} /><span>Real Claude agent{left !== null && ` (${left} left today)`}</span></label>}
+            {state?.system.live && <label className="tick"><input type="checkbox" checked={useAi} disabled={pick === ASK || left === 0} onChange={(e) => setReal(e.target.checked)} /><span>Real AI agent{left !== null && ` (${left} left today)`}</span></label>}
           </fieldset>
         )}
         <ul className="legend" aria-label="What the colours mean"><li data-k="outside">Outside text</li><li data-k="company">Company data</li><li data-k="plain">{phase === "intro" ? "Request" : "Request, or not checked"}</li></ul>

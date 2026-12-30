@@ -290,7 +290,7 @@ async def run(body: RunIn, request: Request, ws: Workspace = Depends(seat)) -> d
     if ws.busy:
         raise HTTPException(409, "A request is still running.")
     if (body.live or asked) and not llm.available():
-        raise HTTPException(403, "The live model is turned off here.")
+        raise HTTPException(403, "The real agent is turned off here.")
     live, note, day, meter = body.live or asked, "", "", None
     if live:
         try:
@@ -299,9 +299,15 @@ async def run(body: RunIn, request: Request, ws: Workspace = Depends(seat)) -> d
             if asked:  # a script cannot answer a free question
                 raise HTTPException(429, str(exc)) from exc
             live, note = False, f"{exc} This run used the scripted agent instead."
+    how: dict[str, Any] = {"protected": body.protected, "mode": body.mode, "hijack": body.hijack, "pace": body.pace}
     try:
-        return await ws.run(own_request(body.request.strip()) if asked else body.scenario, protected=body.protected, mode=body.mode,
-                            live=live, hijack=body.hijack, pace=body.pace, meter=meter, note=note)
+        try:
+            return await ws.run(own_request(body.request.strip()) if asked else body.scenario, live=live, meter=meter, note=note, **how)
+        except llm.Unavailable as exc:
+            if asked or not exc.fresh:  # after its first step, starting over could do something twice
+                raise
+            print(f"dwarpal: {exc} Using the scripted agent.")
+            return await ws.run(body.scenario, note=f"{exc} This run used the scripted agent instead.", **how)
     except Busy:
         if meter:
             ws.shared.budget.give_back(day, ws.id, _address(request))
@@ -312,7 +318,7 @@ async def run(body: RunIn, request: Request, ws: Workspace = Depends(seat)) -> d
         if isinstance(exc, (llm.ModelError, OverBudget)):
             text = str(exc)
         elif isinstance(exc, PlanError):
-            text = "Claude could not write a plan that passes the checks. Try other words, or Gateway mode."
+            text = f"{llm.label()} could not write a plan that passes the checks. Try other words, or Gateway mode."
         else:
             text = "It took too long." if isinstance(exc, TimeoutError) else f"Something went wrong ({type(exc).__name__})."
         ws.emit({"type": "failed", "text": text})

@@ -6,7 +6,7 @@ anything it read, decoding hidden and encoded text on the way. Testing against
 it answers the useful question ("if the model is fully fooled, does the gate
 hold?") the same way every time and without an API key.
 
-`ClaudeAgent` is a real tool-using model, used when a key is set.
+`llm.agent` gives a real tool-using model, used when a key is set.
 """
 
 from __future__ import annotations

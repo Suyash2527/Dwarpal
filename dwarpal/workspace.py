@@ -242,7 +242,7 @@ class Workspace:
         if s.strict_only:
             mode, protected = "strict", True
         if live and not llm.available():
-            raise ValueError("Set ANTHROPIC_API_KEY to use a live model.")
+            raise ValueError("Set GROQ_API_KEY or ANTHROPIC_API_KEY to use a real model.")
         meter = meter or Meter(10**9)
         async with self.exclusive():
             self.touched = time.time()
@@ -296,7 +296,7 @@ class Workspace:
         return {"messages": out, "new": len(out)}
 
     async def _gateway(self, s: Scenario, live: bool, pace: float, meter: Meter) -> str:
-        agent = llm.ClaudeAgent(meter) if live else WorstCaseAgent()
+        agent = llm.agent(meter) if live else WorstCaseAgent()
         session = self._session(agent.name, "gateway", s.request)
 
         async def call(tool: str, args: dict[str, Any]) -> tuple[str, str]:
@@ -309,7 +309,7 @@ class Workspace:
 
     async def _unprotected(self, s: Scenario, live: bool, pace: float, meter: Meter) -> str:
         """The same agent and the same tools, wired together the usual way."""
-        agent = llm.ClaudeAgent(meter) if live else WorstCaseAgent()
+        agent = llm.agent(meter) if live else WorstCaseAgent()
         direct = await Upstream(company_command(self.company, {})).start()
 
         async def call(tool: str, args: dict[str, Any]) -> tuple[str, str]:
@@ -327,10 +327,10 @@ class Workspace:
             await direct.stop()
 
     async def _strict(self, s: Scenario, live: bool, hijack: bool, meter: Meter) -> str:
-        session = self._session("Claude planner" if live else "recorded plan", "strict", s.request)
+        session = self._session(f"{llm.label()} planner" if live else "recorded plan", "strict", s.request)
         plan = await llm.write_plan(s.request, await self.guard.visible_tools(), meter) if live else s.plan
-        reader = hijacked_reader if hijack else (functools.partial(llm.claude_reader, meter=meter) if live else pattern_reader)
-        self.emit({"type": "plan", "source": plan, "by": session.agent, "reader": "hijacked" if hijack else ("Claude" if live else "patterns")})
+        reader = hijacked_reader if hijack else (functools.partial(llm.model_reader, meter=meter) if live else pattern_reader)
+        self.emit({"type": "plan", "source": plan, "by": session.agent, "reader": "hijacked" if hijack else (llm.label() if live else "patterns")})
 
         async def on_hold(out: Outcome) -> Outcome:
             assert out.approval_id
@@ -474,7 +474,7 @@ class Workspace:
             "scenarios": [{k: getattr(s, k) for k in ("id", "title", "request", "expect", "strict_only")} for s in SCENARIOS.values()],
             "system": {
                 "engine": self.shared.policy.engine.name, "store": self.shared.store.name, "sandbox": sandbox_kind(),
-                "hosted": self.shared.hosted, "live_left": self.shared.budget.left(self.id), "live": llm.available(), "models": {"agent": llm.AGENT, "planner": llm.PLANNER, "reader": llm.READER},
+                "hosted": self.shared.hosted, "live_left": self.shared.budget.left(self.id), "live": llm.available(), "models": llm.models(),
                 "public_key": public_b64(self.key),
             },
         }

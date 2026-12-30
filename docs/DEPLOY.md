@@ -8,7 +8,8 @@ Vercel builds `Dockerfile.vercel` and runs it as a container. Its servers come a
 |---|---|---|
 | `DATABASE_URL` | A PostgreSQL database. In the Vercel project, open Storage and add one, such as Neon. Vercel fills in this setting | You |
 | `DWARPAL_SECRET` | Random text of 32 characters or more. Every key is made from it. If it changes, old audit logs no longer verify | You |
-| `ANTHROPIC_API_KEY` | For the real agent. Without it the site still works, with the scripted agent | You |
+| `GROQ_API_KEY` | For the real agent, on a free model. Make one at [console.groq.com/keys](https://console.groq.com/keys). Without it the site still works, with the scripted agent | You |
+| `ANTHROPIC_API_KEY` | Instead of Groq, for Claude. This costs money | You, if you want Claude |
 | `PORT` | `8787` | Fixed |
 
 Choose the same region for the database and the functions. Each check writes to the database, so distance makes every step slower.
@@ -50,7 +51,7 @@ Run these in the project folder. The real agent comes last, so nothing can cost 
 6. Turn the real agent on. The first command asks for your key and keeps it off the screen.
 
    ```powershell
-   vercel env add ANTHROPIC_API_KEY production --sensitive
+   vercel env add GROQ_API_KEY production --sensitive
    ```
 
    ```powershell
@@ -59,7 +60,17 @@ Run these in the project folder. The real agent comes last, so nothing can cost 
 
 If you use your own domain, set `DWARPAL_PUBLIC_URL` to its full address, such as `https://dwarpal.example.com`. Passkeys and the check against other sites depend on it. The app answers only at that address.
 
-## What visitors may spend
+## What visitors may use
+
+With the free model, calls are counted. Groq's free plan allows about 100 a day for the whole site, and a run takes about five.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `DWARPAL_DAILY_CALLS` | `95` | AI calls a day, for all visitors together (UTC) |
+| `DWARPAL_RUN_CALLS` | `10` | The most one run may make. This many are set aside when a run starts, and the unused ones go back |
+| `DWARPAL_VISITOR_RUNS` | `5` | Real AI runs a day for one browser |
+
+With Claude, dollars are counted:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -69,7 +80,7 @@ If you use your own domain, set `DWARPAL_PUBLIC_URL` to its full address, such a
 | `DWARPAL_ADDRESS_RUNS` | `60` | Live runs a day for one internet address. Keep it high: a whole hall can share one address |
 | `DWARPAL_ALLOW_LIVE` | `1` | `0` turns the real agent off at once |
 
-When the money is used up, prepared requests go back to the scripted agent and say so. Also set a monthly spend limit in the Claude Console, as a second lock that does not depend on this code.
+When the day's calls or money are used up, prepared requests go back to the scripted agent and say so. With Claude, also set a monthly spend limit in the Claude Console, as a second lock that does not depend on this code.
 
 ## What is different there
 

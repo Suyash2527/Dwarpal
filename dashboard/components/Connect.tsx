@@ -89,7 +89,7 @@ export function Connect({ state }: { state: State | null }) {
       </section>
       <p className="fine">
         Running now: {s.engine} decides, {s.store} keeps the audit log, and the tools run {{ netns: "with no network access", docker: "in a Docker container", process: "in a separate process" }[s.sandbox] ?? s.sandbox}.{" "}
-        {s.live ? `The real agent is Claude (${s.models.agent}).` : "No API key is set, so the agent is scripted and plans are recorded."}
+        {s.live ? `The real agent is ${s.models.name} (${s.models.agent}).` : "No API key is set, so the agent is scripted and plans are recorded."}
       </p>
     </div>
   );
