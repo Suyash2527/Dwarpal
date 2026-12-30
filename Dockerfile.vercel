@@ -2,6 +2,8 @@
 FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOST=0.0.0.0 PORT=8787 DWARPAL_HOSTED=1 DWARPAL_DATA=/tmp/dwarpal
+# The policy engine needs libatomic, which the slim image leaves out.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY dwarpal dwarpal
@@ -9,5 +11,7 @@ COPY policies policies
 COPY results results
 RUN python -m compileall -q dwarpal && useradd --uid 10001 dwarpal
 USER dwarpal
+# Fail the build, not the live site, if something the app needs is missing.
+RUN python -c "from dwarpal.policy import Policy; Policy(); import psycopg, anthropic, webauthn, mcp"
 EXPOSE 8787
 CMD ["python", "-m", "dwarpal", "serve"]
