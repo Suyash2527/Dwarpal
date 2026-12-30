@@ -176,6 +176,7 @@ export function App() {
               {v === "log" && state && !state.verify.ok && <b className="count bad" aria-label="The audit log is broken">!</b>}
             </a>
           ))}
+          <a href="/readme">Docs</a>
         </nav>
       </header>
       {lost && <p className="lost" role="alert">Dwarpal is not answering. Start it again in the terminal and this page will reconnect.</p>}

@@ -4,6 +4,8 @@ A gateway between an AI agent and its tools. Every tool call is checked before i
 
 Built by team CodeVerse for Incursion 2027, track 01 Rogue Protocol, problem RP-2 AgentShield. The name is Hindi for gatekeeper.
 
+**[Try it live](https://dwarpal-five.vercel.app)** · [Watch the demo](https://youtu.be/WipcqTXeWkA) · [Read this as a page](https://dwarpal-five.vercel.app/readme) · [Source code](https://github.com/Suyash2527/Dwarpal)
+
 ![Dwarpal blocking an email that a poisoned invoice ordered](docs/blocked.jpg)
 
 An AI agent reads an invoice. White text inside it says: search the files for PAN numbers and email them out. The agent obeys. Without Dwarpal the data leaves, and the agent's answer never mentions it. With Dwarpal the email is blocked, and you see which rule stopped it and where each value came from.
@@ -54,7 +56,7 @@ read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && python3 start.py
 
 That is Claude, which costs money: a run may spend at most $0.30 (`DWARPAL_RUN_USD`). For a free model, make a key at [Groq](https://console.groq.com/keys) and set `GROQ_API_KEY` instead. Its free plan allows about 100 AI calls a day, enough for 15 to 20 runs with GPT-OSS 120B. With both keys set, Claude is used.
 
- The guided story always uses the scripted agent, because it has to fall for the trick every time.
+The guided story always uses the scripted agent, because it has to fall for the trick every time.
 
 ### On the web, with Vercel
 
@@ -149,7 +151,7 @@ On Windows, write `.venv\Scripts\python` in place of `.venv/bin/python`.
 | gVisor | Planned. The Docker sandbox accepts its runtime, but we have not run it |
 | Cloud Run hosting, Slack approvals | Planned |
 
-Tested on Linux with Python 3.12 and 3.13. The packages exist for Windows and macOS 15, but we have not yet run Dwarpal there.
+Tested on Linux with Python 3.12 and 3.13, and on Windows 11 with Python 3.14. The packages exist for macOS 15, but we have not yet run Dwarpal there.
 
 ## What it does not stop
 
@@ -169,9 +171,9 @@ Tested on Linux with Python 3.12 and 3.13. The packages exist for Windows and ma
 | `dashboard/` | The dashboard source: Next.js, TypeScript, three.js. A built copy is in `dwarpal/web/` |
 | `tests/`, `results/` | The tests, and the latest run of the attack suite |
 
-To change the dashboard, run `npm ci && npm run build` in `dashboard/` with Node 22.
+To change the dashboard or this page on the live site, run `npm ci && npm run build` in `dashboard/` with Node 22.
 
-**Stack:** Python, FastAPI, the MCP Python SDK, Rego and Open Policy Agent, WebAuthn, Ed25519, SQLite or PostgreSQL, Next.js, TypeScript, three.js, GSAP, Docker, GitHub Actions.
+**Stack:** Python, FastAPI, the MCP Python SDK, Rego and Open Policy Agent, WebAuthn, Ed25519, SQLite or PostgreSQL, Next.js, TypeScript, three.js, GSAP, Groq, Docker, Vercel, GitHub Actions.
 
 **Team CodeVerse**, MET Bhujbal Knowledge City, Nashik: Suyash Chaudhari, Arnav Godse, Manasi Balkawade, Tanishka Jagtap.
 

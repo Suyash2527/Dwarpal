@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -418,6 +418,12 @@ async def policy() -> dict[str, str]:
 async def results() -> Any:
     path = ROOT / "results" / "results.json"
     return json.loads(path.read_text("utf-8")) if path.exists() else {}
+
+
+@app.get("/readme", include_in_schema=False)
+async def readme() -> FileResponse:
+    """The README as a page, built from README.md together with the dashboard."""
+    return FileResponse(WEB / "readme.html")
 
 
 app.mount("/mcp", _mcp_with_auth)

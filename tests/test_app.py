@@ -116,3 +116,16 @@ def test_stdio_gateway(tmp_path):
 
     ok, bad = asyncio.run(agent())
     assert not ok.is_error and "kettle" in ok.content[0].text and bad.is_error
+
+
+def test_the_readme_page_is_up_to_date(server):
+    import hashlib
+    import re
+    from pathlib import Path
+
+    page = httpx.get(server + "/readme")
+    source = (Path(__file__).parent.parent / "README.md").read_text("utf-8")  # reads any line ending as \n
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert hashlib.sha256(source.encode()).hexdigest() in page.text, "README.md changed: run npm run build in dashboard/"
+    for img in re.findall(r'src="(/img/[^"]+)"', page.text):
+        assert httpx.get(server + img).status_code == 200

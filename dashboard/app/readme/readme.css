@@ -1,0 +1,44 @@
+/* The README as a page. Same rule as the dashboard: colour only means something. */
+.readme { display: grid; grid-template-columns: 210px minmax(0, 780px); justify-content: center; gap: 64px; padding: 56px 24px 120px; }
+.readme > nav { position: sticky; top: calc(var(--bar) + 40px); align-self: start; display: grid; gap: 2px; font-size: 15px; }
+.readme > nav a { padding: 5px 0; color: var(--muted); text-decoration: none; }
+.readme > nav a:hover { color: var(--text); }
+.readme article { font-size: 17px; line-height: 1.65; color: #d5dcdf; }
+.readme article > * + * { margin-top: 18px; }
+.readme h1, .readme h2, .readme h3, .readme strong, .readme th { color: var(--text); }
+.readme h1 { font-size: 52px; }
+.readme article > h2 { font-size: 30px; margin-top: 64px; }
+.readme article > h3 { font-size: 21px; margin-top: 36px; }
+.readme :is(h1, h2, h3) { scroll-margin-top: calc(var(--bar) + 24px); }
+.readme article a { color: var(--text); text-decoration-color: var(--edge); }
+.readme article a:hover { text-decoration-color: currentColor; }
+.readme article > ul { list-style: disc; padding-left: 22px; }
+.readme article > ol { list-style: decimal; padding-left: 24px; }
+.readme article > :is(ul, ol) li + li { margin-top: 8px; }
+.readme :not(pre) > code { font-size: 0.86em; background: var(--raise); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.readme pre { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; overflow-x: auto; }
+.readme pre code { font-size: 14px; }
+.readme img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r); }
+.readme .wide { overflow-x: auto; }
+.readme table { font-size: 15.5px; line-height: 1.5; }
+.readme :is(th, td) { text-align: left; vertical-align: top; padding: 11px 20px 11px 0; border-bottom: 1px solid var(--line); }
+.readme th { font-weight: 600; }
+.readme td:first-child { min-width: 150px; }
+.callpath { display: grid; grid-template-columns: 0.8fr 1.5fr 1.4fr; gap: 14px; align-items: center; font-size: 15px; line-height: 1.45; }
+.callpath b { display: block; color: var(--text); font: 600 17px/1.3 var(--display); }
+.callpath span { color: var(--muted); }
+.callpath .step, .callpath .gate, .callpath li[data-block], .callpath li[data-hold], .callpath ul li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.callpath .gate { border-color: var(--edge); }
+.callpath .gate ol { list-style: decimal; padding-left: 18px; margin-top: 8px; }
+.callpath .gate li + li { margin-top: 6px; }
+.callpath ul { display: grid; gap: 10px; }
+.callpath [data-hold] b { color: var(--hold); }
+.callpath [data-block] b { color: var(--outside-text); }
+.callpath figcaption { grid-column: 1 / -1; color: var(--muted); }
+@media (max-width: 900px) {
+  .readme { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 20px 80px; }
+  .readme > nav { position: static; grid-template-columns: 1fr 1fr; gap: 0 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+  .readme h1 { font-size: 40px; }
+  .readme article > h2 { font-size: 26px; margin-top: 48px; }
+  .callpath { grid-template-columns: 1fr; }
+}

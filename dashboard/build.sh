@@ -9,4 +9,5 @@ import pathlib, shutil
 web = pathlib.Path("../dwarpal/web")
 shutil.rmtree(web)
 shutil.copytree("out", web)
+shutil.copytree("../docs", web / "img", ignore=lambda d, names: [n for n in names if not n.endswith(".jpg")])
 PY
